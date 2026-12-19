@@ -170,7 +170,20 @@ export interface SolarisChatStatus {
   model?: string;
 }
 
+export interface WebsccnrSubscriptionRecord {
+  id: string;
+  correo: string;
+  fecha: string;
+}
+
+export interface WebsccnrChatStatus {
+  available: boolean;
+  reason?: string;
+  model?: string;
+}
+
 export type ActiveTab = 'home' | 'editor' | 'database' | 'dashboard' | 'versions';
 export type EditorSection = 'blocks' | 'canvas' | 'inspector';
 export type ViewportMode = 'desktop' | 'tablet' | 'mobile';
+
 

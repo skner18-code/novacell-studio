@@ -6,6 +6,8 @@ import {
   CanvasElement,
   SolarisThoughtRecord,
   SolarisChatStatus,
+  WebsccnrSubscriptionRecord,
+  WebsccnrChatStatus,
 } from '../types';
 import { defaultProjects } from '../data/defaultProjects';
 
@@ -336,6 +338,35 @@ export const api = {
   sendSolarisChatMessage: (message: string) =>
     requestJson<{ reply: string }>(
       '/api/solaris/chat',
+      {
+        method: 'POST',
+        body: JSON.stringify({ message }),
+      },
+      60000
+    ),
+
+  getWebsccnrSubscriptions: (slug: string) =>
+    requestJson<{ count: number; records: WebsccnrSubscriptionRecord[] }>(
+      `/api/published/${encodeURIComponent(slug)}/subscriptions`
+    ),
+
+  addWebsccnrSubscription: (slug: string, correo: string) =>
+    requestJson<{
+      ok: boolean;
+      subscription: WebsccnrSubscriptionRecord;
+      count: number;
+      records: WebsccnrSubscriptionRecord[];
+    }>(`/api/published/${encodeURIComponent(slug)}/subscriptions`, {
+      method: 'POST',
+      body: JSON.stringify({ correo }),
+    }),
+
+  getWebsccnrChatStatus: () =>
+    requestJson<WebsccnrChatStatus>('/api/websccnr/chat/status'),
+
+  sendWebsccnrChatMessage: (message: string) =>
+    requestJson<{ reply: string }>(
+      '/api/websccnr/chat',
       {
         method: 'POST',
         body: JSON.stringify({ message }),

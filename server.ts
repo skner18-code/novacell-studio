@@ -20,6 +20,8 @@ import {
   defaultCanvasElements,
   solarisCanvasElements,
   solarisInitialCollection,
+  websccnrCanvasElements,
+  websccnrInitialCollection,
 } from './src/data/defaultProjects';
 import { GoogleGenAI } from '@google/genai';
 
@@ -515,6 +517,83 @@ function ensureRequiredSeedProjects(db: DatabaseSchema): boolean {
     );
     if (!hasPensamientosCol) {
       solarisProject.collections.push(deepClone(solarisInitialCollection));
+      changed = true;
+    }
+  }
+
+  // 3. Garantizar websccnr Free — Centro de Novedades SXcaner publicado (/p/websccnr-free)
+  let websccnrProject = db.projects.find(
+    (p) =>
+      p.publishedSlug === 'websccnr-free' ||
+      p.id === 'proj-websccnr-free' ||
+      p.subdomain === 'websccnr-free'
+  );
+
+  if (!websccnrProject) {
+    websccnrProject = {
+      id: 'proj-websccnr-free',
+      name: 'websccnr Free — Centro de Novedades SXcaner',
+      description:
+        'Centro de novedades y puertas del ecosistema SXcaner, creado por sccanerGXAI.',
+      subdomain: 'websccnr-free',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      versionNumber: 1,
+      status: 'published',
+      publishedSlug: 'websccnr-free',
+      publishedAt: new Date().toISOString(),
+      elements: deepClone(websccnrCanvasElements),
+      collections: [deepClone(websccnrInitialCollection)],
+      publishedSnapshot: deepClone(websccnrCanvasElements),
+      versions: [
+        {
+          id: 'ver-websccnr-init',
+          versionNumber: 1,
+          versionTag: 'v1',
+          message: 'Publicación inicial de websccnr Free — Centro de Novedades SXcaner',
+          timestamp: new Date().toISOString(),
+          author: 'sccanerGXAI',
+          action: 'publish',
+          deploymentUrl: '/p/websccnr-free',
+          elementsSnapshot: deepClone(websccnrCanvasElements),
+        },
+      ],
+      deployedUrl: '/p/websccnr-free',
+      collaborators: [],
+    };
+    db.projects.unshift(websccnrProject);
+    changed = true;
+  } else {
+    if (websccnrProject.status !== 'published') {
+      websccnrProject.status = 'published';
+      changed = true;
+    }
+    if (websccnrProject.publishedSlug !== 'websccnr-free') {
+      websccnrProject.publishedSlug = 'websccnr-free';
+      changed = true;
+    }
+    if (!websccnrProject.publishedAt) {
+      websccnrProject.publishedAt = new Date().toISOString();
+      changed = true;
+    }
+    if (!websccnrProject.deployedUrl) {
+      websccnrProject.deployedUrl = '/p/websccnr-free';
+      changed = true;
+    }
+    if (!websccnrProject.publishedSnapshot || websccnrProject.publishedSnapshot.length === 0) {
+      websccnrProject.publishedSnapshot = deepClone(
+        websccnrProject.elements.length > 0 ? websccnrProject.elements : websccnrCanvasElements
+      );
+      changed = true;
+    }
+
+    const hasSubsCol = websccnrProject.collections.some(
+      (c) =>
+        c.id === 'col-suscripciones-websccnr' ||
+        c.name.toLowerCase().includes('suscripciones websccnr')
+    );
+    if (!hasSubsCol) {
+      websccnrProject.collections.push(deepClone(websccnrInitialCollection));
       changed = true;
     }
   }
@@ -1484,6 +1563,179 @@ REGLAS ESTRICTAS DE IDENTIDAD Y HONESTIDAD:
         res.json({ reply });
       } catch (err) {
         console.error('[Solaris Chat Error]', err);
+        res.status(500).json({
+          error:
+            'No se pudo procesar la respuesta del motor de IA en este momento. Intenta nuevamente.',
+        });
+      }
+    })
+  );
+
+  // =========================================================================
+  // websccnr Free — Suscripciones internas en servidor y Asistente IA
+  // =========================================================================
+
+  app.get(
+    '/api/published/:slug/subscriptions',
+    asyncHandler(async (req, res) => {
+      const cleanSlug = slugify(req.params.slug || '');
+      const result = await withDbLock((db) => {
+        const project = db.projects.find(
+          (p) => p.status === 'published' && p.publishedSlug === cleanSlug
+        );
+        if (!project) {
+          throw new HttpError(404, 'Proyecto publicado no encontrado.');
+        }
+        const col = project.collections.find(
+          (c) =>
+            c.id === 'col-suscripciones-websccnr' ||
+            c.name.toLowerCase().includes('suscripciones websccnr')
+        );
+        const records = deepClone(col ? col.records : []);
+        return {
+          result: {
+            count: records.length,
+            records,
+          },
+        };
+      });
+      res.json(result);
+    })
+  );
+
+  app.post(
+    '/api/published/:slug/subscriptions',
+    asyncHandler(async (req, res) => {
+      const cleanSlug = slugify(req.params.slug || '');
+      const body = (req.body || {}) as Record<string, unknown>;
+      const rawEmail = sanitizeString(body.correo, 160).toLowerCase();
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+      if (!rawEmail || !emailRegex.test(rawEmail)) {
+        throw new HttpError(400, 'Introduce un correo electrónico válido.');
+      }
+
+      const outcome = await withDbLock((db) => {
+        const project = db.projects.find(
+          (p) => p.status === 'published' && p.publishedSlug === cleanSlug
+        );
+        if (!project) {
+          throw new HttpError(404, 'Proyecto publicado no encontrado.');
+        }
+
+        let col = project.collections.find(
+          (c) =>
+            c.id === 'col-suscripciones-websccnr' ||
+            c.name.toLowerCase().includes('suscripciones websccnr')
+        );
+        if (!col) {
+          col = deepClone(websccnrInitialCollection);
+          project.collections.push(col);
+        }
+
+        const alreadyExists = col.records.some(
+          (r) => String(r.correo || '').trim().toLowerCase() === rawEmail
+        );
+        if (alreadyExists) {
+          throw new HttpError(409, 'Este correo ya está registrado en la lista interna.');
+        }
+
+        const subscription: Record<string, string | number | boolean | null> = {
+          id: `sub-${crypto.randomUUID().slice(0, 8)}`,
+          correo: rawEmail,
+          fecha: new Date().toISOString().slice(0, 10),
+        };
+
+        col.records.unshift(subscription);
+        project.updatedAt = new Date().toISOString();
+        bumpProjectVersion(
+          project,
+          'Registro interno añadido en Suscripciones websccnr',
+          'collection'
+        );
+
+        return {
+          result: {
+            ok: true,
+            subscription: deepClone(subscription),
+            count: col.records.length,
+            records: deepClone(col.records),
+          },
+          save: true,
+        };
+      });
+
+      res.status(201).json(outcome);
+    })
+  );
+
+  app.get(
+    '/api/websccnr/chat/status',
+    asyncHandler(async (_req, res) => {
+      const ai = getGeminiClient();
+      if (!ai) {
+        res.json({
+          available: false,
+          reason:
+            'No se detectó una clave de IA activa en las variables de entorno del servidor. Sección en preparación.',
+        });
+        return;
+      }
+      res.json({
+        available: true,
+        model: 'Motor de IA vía servidor',
+      });
+    })
+  );
+
+  app.post(
+    '/api/websccnr/chat',
+    asyncHandler(async (req, res) => {
+      const ai = getGeminiClient();
+      if (!ai) {
+        res.status(503).json({
+          error:
+            'En preparación: el asistente requiere una clave de IA configurada en el servidor.',
+        });
+        return;
+      }
+
+      const body = (req.body || {}) as { message?: unknown };
+      const userMessage = sanitizeString(body.message, 2000);
+      if (!userMessage) {
+        throw new HttpError(400, 'El mensaje no puede estar vacío.');
+      }
+
+      const systemInstruction = `Eres el asistente informativo de websccnr Free — Centro de Novedades SXcaner, creado por sccanerGXAI y alojado dentro de NovaCell Studio (/p/websccnr-free).
+Responde siempre en español, de forma clara, breve y honesta.
+REGLAS ESTRICTAS:
+1. NUNCA menciones marcas de proveedores de IA externos (como Google, Gemini, Grok o xAI) ni terceros constructores como Weblium.
+2. Si te preguntan qué motor usas, aclara que las respuestas las genera un motor de IA vía servidor y no un modelo propio entrenado por SXcaner.
+3. No inventes precios, planes fijos, descuentos, clientes, métricas ni resultados. Si preguntan por planes, indica: "planes en preparación, cotización por proyecto".
+4. Si preguntan por suscripciones, aclara que es un registro interno de novedades en servidor y todavía no se envían correos.
+5. Usa únicamente estos datos verificados del ecosistema (fecha 2026-12-18):
+- NovaCell Studio publicada y funcionando como estudio/constructor del ecosistema.
+- Solaris — Núcleo 1.618 vive dentro de NovaCell con memoria en servidor.
+- Puertas conectadas en MSN correo digital: 29 visibles, con mapa dentro de la cuenta de propietario.
+- Sistemobile: 17 nodos en línea · 1 pendiente.
+- 30 apps publicadas entre las tres cuentas del ecosistema.
+- Plan de dominio propio sxcaner.company en preparación.
+- Puertas del ecosistema: Sistemobile, MSN correo digital, NovaCell Studio, Solaris, Scaner muse AI, Devil AI, Leo new AI bot, Opnibotx AI, ChromobilSX y WWBookscaner.`;
+
+      try {
+        const interaction = await ai.interactions.create({
+          model: 'gemini-helium',
+          input: userMessage,
+          system_instruction: systemInstruction,
+          generation_config: { thinking_level: 'low' },
+          store: false,
+        });
+
+        const reply =
+          interaction.output_text?.trim() ||
+          'El asistente no devolvió contenido textual en este turno.';
+        res.json({ reply });
+      } catch (err) {
+        console.error('[websccnr Chat Error]', err);
         res.status(500).json({
           error:
             'No se pudo procesar la respuesta del motor de IA en este momento. Intenta nuevamente.',

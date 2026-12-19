@@ -413,3 +413,38 @@ export const solarisCanvasElements: CanvasElement[] = [
   },
 ];
 
+export const websccnrInitialCollection: CloudCollection = {
+  id: 'col-suscripciones-websccnr',
+  name: 'Suscripciones websccnr',
+  description:
+    'Registro interno de correos para novedades de websccnr Free (todavía no se envían correos)',
+  isEncrypted: false,
+  fields: [
+    { key: 'correo', label: 'Correo electrónico', type: 'string' },
+    { key: 'fecha', label: 'Fecha de registro', type: 'date' },
+  ],
+  records: [],
+};
+
+export const websccnrCanvasElements: CanvasElement[] = [
+  {
+    id: 'el-websccnr-hero',
+    type: 'hero',
+    title: 'websccnr Free — Centro de Novedades SXcaner',
+    subtitle:
+      'Centro de novedades y puertas del ecosistema SXcaner, creado por sccanerGXAI.',
+    badgeText: 'ECOSISTEMA SXCANER · SCCANERGXAI',
+    buttonText: 'Explorar novedades',
+    secondaryButtonText: 'Ver puertas del ecosistema',
+    style: {
+      neonColor: 'cyan',
+      glowIntensity: 70,
+      glassOpacity: 85,
+      borderRadius: '2xl',
+      padding: 'relaxed',
+      alignment: 'center',
+    },
+  },
+];
+
+

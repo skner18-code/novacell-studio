@@ -3,6 +3,7 @@ import { PublishedProjectPayload } from '../../types';
 import { api } from '../../lib/api';
 import { CanvasElementRenderer } from '../editor/CanvasElementRenderer';
 import { SolarisNucleoPage } from '../solaris/SolarisNucleoPage';
+import { WebsccnrFreePage } from '../websccnr/WebsccnrFreePage';
 import { ArrowLeft, Check, Copy, Loader2, AlertCircle, Globe } from 'lucide-react';
 
 interface PublishedPreviewPageProps {
@@ -16,6 +17,10 @@ export const PublishedPreviewPage: React.FC<PublishedPreviewPageProps> = ({
 }) => {
   if (slug === 'solaris-nucleo-1-618') {
     return <SolarisNucleoPage onBackToStudio={onBackToStudio} />;
+  }
+
+  if (slug === 'websccnr-free') {
+    return <WebsccnrFreePage onBackToStudio={onBackToStudio} />;
   }
 
   return (
