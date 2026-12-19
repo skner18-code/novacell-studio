@@ -1,0 +1,8 @@
+{
+  "name": "NovaCell Studio",
+  "description": "Studio para crearlas plataformas gratuitas web sin necesidad de escribir código complejo. permitiendo a los usuarios arrastrar y soltar elementos de diseño fácilmente. para personalizar sus interfaces de manera intuitiva y profesional. Además, debe incluir integración con bases de datos en la nube y despliegue automático. con un sistema de versionado integrado para colaborar en tiempo real",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
