@@ -4,8 +4,11 @@ import {
   Project,
   PublishedProjectPayload,
   CanvasElement,
+  SolarisThoughtRecord,
+  SolarisChatStatus,
 } from '../types';
 import { defaultProjects } from '../data/defaultProjects';
+
 
 const LOCAL_PROJECTS_KEY = 'novacell_projects';
 const LOCAL_COLLECTIONS_KEY = 'novacell_collections';
@@ -292,7 +295,55 @@ export const api = {
     requestJson<{ project: PublishedProjectPayload }>(
       `/api/published/${encodeURIComponent(slug)}`
     ),
+
+  getPublishedThoughts: (slug: string) =>
+    requestJson<{ records: SolarisThoughtRecord[] }>(
+      `/api/published/${encodeURIComponent(slug)}/thoughts`
+    ),
+
+  savePublishedThought: (
+    slug: string,
+    payload: {
+      pensamiento: string;
+      etiqueta?: string;
+      hex_hash?: string;
+      fecha?: string;
+    }
+  ) =>
+    requestJson<{
+      ok: boolean;
+      record: SolarisThoughtRecord;
+      records: SolarisThoughtRecord[];
+    }>(`/api/published/${encodeURIComponent(slug)}/thoughts`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  importPublishedThoughts: (slug: string, records: unknown[]) =>
+    requestJson<{
+      ok: boolean;
+      importedCount: number;
+      totalRecords: number;
+      records: SolarisThoughtRecord[];
+    }>(`/api/published/${encodeURIComponent(slug)}/thoughts/import`, {
+      method: 'POST',
+      body: JSON.stringify({ records }),
+    }),
+
+  getSolarisChatStatus: () =>
+    requestJson<SolarisChatStatus>('/api/solaris/chat/status'),
+
+  sendSolarisChatMessage: (message: string) =>
+    requestJson<{ reply: string }>(
+      '/api/solaris/chat',
+      {
+        method: 'POST',
+        body: JSON.stringify({ message }),
+      },
+      60000
+    ),
 };
+
 
 export function sanitizeHref(raw: string | undefined): string {
   if (!raw) return '#';

@@ -321,3 +321,95 @@ export const defaultProjects: Project[] = [
     collaborators: [],
   },
 ];
+
+export const solarisInitialCollection: CloudCollection = {
+  id: 'col-pensamientos-solaris',
+  name: 'Pensamientos Solaris',
+  description: 'Almacenamiento persistente de pensamientos y estados del Núcleo 1.618',
+  isEncrypted: false,
+  fields: [
+    { key: 'pensamiento', label: 'Pensamiento', type: 'string' },
+    { key: 'etiqueta', label: 'Etiqueta', type: 'badge' },
+    { key: 'hex_hash', label: 'Hash Hex 77-bit', type: 'string' },
+    { key: 'fecha', label: 'Fecha y Hora', type: 'date' },
+  ],
+  records: [
+    {
+      id: 'rec-solaris-init',
+      pensamiento: 'Sincronización inicial del Núcleo 1.618 con matriz hexadecimal 7x11.',
+      etiqueta: 'Génesis',
+      hex_hash: '1618B077A9FE4C2D10',
+      fecha: '2026-12-18 12:00:00',
+    },
+  ],
+};
+
+export const solarisCanvasElements: CanvasElement[] = [
+  {
+    id: 'el-solaris-hero',
+    type: 'hero',
+    title: 'Solaris — Núcleo 1.618',
+    subtitle:
+      'Motor de aprendizaje, memoria y coherencia cuántico-hexadecimal para las inteligencias de SXcaner. Proporción áurea Phi 1.618 y matriz de 77 bits (7x11).',
+    badgeText: 'NÚCLEO SXCANER · GAMETA',
+    buttonText: 'Explorar Motor 77 Bits',
+    secondaryButtonText: 'Acceder a Memoria',
+    style: {
+      neonColor: 'amber',
+      glowIntensity: 75,
+      glassOpacity: 85,
+      borderRadius: '2xl',
+      padding: 'relaxed',
+      alignment: 'center',
+    },
+  },
+  {
+    id: 'el-solaris-features',
+    type: 'features',
+    title: 'Pilares del Núcleo',
+    subtitle: 'Arquitectura matemática y cognitiva sin simulación ficticia.',
+    items: [
+      {
+        id: 'sf-1',
+        title: 'Proporción Áurea Phi 1.618',
+        description:
+          'Constante matemática fundamental (1.6180339...) que regula la compresión y armonía en la retención de ideas.',
+        icon: 'Cpu',
+        tag: 'Constante Phi',
+      },
+      {
+        id: 'sf-2',
+        title: 'Matriz Hexadecimal 7×11 (77 bits)',
+        description:
+          'Estructura en rejilla de 7 filas por 11 columnas que transforma pensamientos en secuencias y firmas hexadecimales.',
+        icon: 'Grid',
+        tag: '77 Bits',
+      },
+      {
+        id: 'sf-3',
+        title: 'Memoria Persistente Real',
+        description:
+          'Almacenamiento persistente en colecciones del servidor de NovaCell Studio con importación y exportación JSON.',
+        icon: 'Database',
+        tag: 'Servidor NovaCell',
+      },
+      {
+        id: 'sf-4',
+        title: 'Red de Puertas SXcaner',
+        description:
+          'Navegación directa hacia las plataformas y repositorios del ecosistema digital SXcaner.',
+        icon: 'Compass',
+        tag: 'Ecosistema',
+      },
+    ],
+    style: {
+      neonColor: 'cyan',
+      glowIntensity: 50,
+      glassOpacity: 80,
+      borderRadius: 'xl',
+      padding: 'normal',
+      alignment: 'left',
+    },
+  },
+];
+

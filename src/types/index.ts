@@ -156,6 +156,21 @@ export interface ApiHealth {
 
 export type DataSourceMode = 'server' | 'local-fallback';
 
+export interface SolarisThoughtRecord {
+  id: string;
+  pensamiento: string;
+  etiqueta?: string;
+  hex_hash?: string;
+  fecha: string;
+}
+
+export interface SolarisChatStatus {
+  available: boolean;
+  reason?: string;
+  model?: string;
+}
+
 export type ActiveTab = 'home' | 'editor' | 'database' | 'dashboard' | 'versions';
 export type EditorSection = 'blocks' | 'canvas' | 'inspector';
 export type ViewportMode = 'desktop' | 'tablet' | 'mobile';
+

@@ -14,12 +14,35 @@ import type {
   ElementType,
   NeonColor,
 } from './src/types';
-import { defaultProjects, initialCollections } from './src/data/defaultProjects';
+import {
+  defaultProjects,
+  initialCollections,
+  defaultCanvasElements,
+  solarisCanvasElements,
+  solarisInitialCollection,
+} from './src/data/defaultProjects';
+import { GoogleGenAI } from '@google/genai';
+
+let geminiClient: GoogleGenAI | null = null;
+function getGeminiClient(): GoogleGenAI | null {
+  const key = process.env.GEMINI_API_KEY;
+  if (!key || key.trim() === '' || key === 'MY_GEMINI_API_KEY') {
+    return null;
+  }
+  if (!geminiClient) {
+    geminiClient = new GoogleGenAI({
+      apiKey: key,
+      httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+    });
+  }
+  return geminiClient;
+}
 
 const PORT = Number(process.env.PORT) || 3000;
 const IS_PROD = process.env.NODE_ENV === 'production';
 const DATA_DIR = path.resolve(process.cwd(), 'data');
 const DB_FILE = path.join(DATA_DIR, 'novacell-db.json');
+
 
 const LIMITS = {
   maxNameLength: 120,
@@ -360,6 +383,145 @@ function ensureProjectShape(raw: Project): Project {
   };
 }
 
+function ensureRequiredSeedProjects(db: DatabaseSchema): boolean {
+  let changed = false;
+
+  // 1. Garantizar NovaCell Core publicado (/p/novacell-core)
+  const hasCore = db.projects.some(
+    (p) => p.status === 'published' && p.publishedSlug === 'novacell-core'
+  );
+  if (!hasCore) {
+    const existingCore = db.projects.find(
+      (p) => p.id === 'proj-core' || p.name === 'NovaCell Core'
+    );
+    if (existingCore) {
+      existingCore.status = 'published';
+      existingCore.publishedSlug = 'novacell-core';
+      existingCore.publishedAt = existingCore.publishedAt || new Date().toISOString();
+      existingCore.deployedUrl = '/p/novacell-core';
+      if (!existingCore.publishedSnapshot || existingCore.publishedSnapshot.length === 0) {
+        existingCore.publishedSnapshot = deepClone(
+          existingCore.elements.length > 0 ? existingCore.elements : defaultCanvasElements
+        );
+      }
+      changed = true;
+    } else {
+      const coreProject: Project = {
+        id: 'proj-core',
+        name: 'NovaCell Core',
+        description:
+          'Plataforma oficial de bloques visuales y colecciones en tiempo real de NovaCell Studio',
+        subdomain: 'novacell-core',
+        createdAt: '2026-10-24T10:00:00.000Z',
+        updatedAt: new Date().toISOString(),
+        versionNumber: 1,
+        status: 'published',
+        publishedSlug: 'novacell-core',
+        publishedAt: '2026-10-24T10:00:00.000Z',
+        elements: deepClone(defaultCanvasElements),
+        collections: deepClone(initialCollections),
+        publishedSnapshot: deepClone(defaultCanvasElements),
+        versions: [
+          {
+            id: 'ver-core-init',
+            versionNumber: 1,
+            versionTag: 'v1',
+            message: 'Publicación base NovaCell Core',
+            timestamp: '2026-10-24T10:00:00.000Z',
+            author: 'Sistema',
+            action: 'publish',
+            deploymentUrl: '/p/novacell-core',
+            elementsSnapshot: deepClone(defaultCanvasElements),
+          },
+        ],
+        deployedUrl: '/p/novacell-core',
+        collaborators: [],
+      };
+      db.projects.unshift(coreProject);
+      changed = true;
+    }
+  }
+
+  // 2. Garantizar Solaris — Núcleo 1.618 publicado (/p/solaris-nucleo-1-618)
+  let solarisProject = db.projects.find(
+    (p) =>
+      p.publishedSlug === 'solaris-nucleo-1-618' ||
+      p.id === 'proj-solaris-1618' ||
+      p.subdomain === 'solaris-nucleo-1-618' ||
+      p.name.toLowerCase().includes('solaris')
+  );
+
+  if (!solarisProject) {
+    solarisProject = {
+      id: 'proj-solaris-1618',
+      name: 'Solaris — Núcleo 1.618',
+      description:
+        'Núcleo de aprendizaje, memoria 77 bits (matriz 7x11), constante áurea Phi 1.618 y red de puertas SXcaner.',
+      subdomain: 'solaris-nucleo-1-618',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      versionNumber: 1,
+      status: 'published',
+      publishedSlug: 'solaris-nucleo-1-618',
+      publishedAt: new Date().toISOString(),
+      elements: deepClone(solarisCanvasElements),
+      collections: [deepClone(solarisInitialCollection)],
+      publishedSnapshot: deepClone(solarisCanvasElements),
+      versions: [
+        {
+          id: 'ver-solaris-init',
+          versionNumber: 1,
+          versionTag: 'v1',
+          message: 'Publicación oficial de Solaris — Núcleo 1.618',
+          timestamp: new Date().toISOString(),
+          author: 'SXcaner',
+          action: 'publish',
+          deploymentUrl: '/p/solaris-nucleo-1-618',
+          elementsSnapshot: deepClone(solarisCanvasElements),
+        },
+      ],
+      deployedUrl: '/p/solaris-nucleo-1-618',
+      collaborators: [],
+    };
+    db.projects.unshift(solarisProject);
+    changed = true;
+  } else {
+    if (solarisProject.status !== 'published') {
+      solarisProject.status = 'published';
+      changed = true;
+    }
+    if (solarisProject.publishedSlug !== 'solaris-nucleo-1-618') {
+      solarisProject.publishedSlug = 'solaris-nucleo-1-618';
+      changed = true;
+    }
+    if (!solarisProject.publishedAt) {
+      solarisProject.publishedAt = new Date().toISOString();
+      changed = true;
+    }
+    if (!solarisProject.deployedUrl) {
+      solarisProject.deployedUrl = '/p/solaris-nucleo-1-618';
+      changed = true;
+    }
+    if (!solarisProject.publishedSnapshot || solarisProject.publishedSnapshot.length === 0) {
+      solarisProject.publishedSnapshot = deepClone(
+        solarisProject.elements.length > 0 ? solarisProject.elements : solarisCanvasElements
+      );
+      changed = true;
+    }
+
+    // Asegurar que la colección Pensamientos Solaris exista sin borrar registros existentes
+    const hasPensamientosCol = solarisProject.collections.some(
+      (c) => c.id === 'col-pensamientos-solaris' || c.name.toLowerCase().includes('pensamientos')
+    );
+    if (!hasPensamientosCol) {
+      solarisProject.collections.push(deepClone(solarisInitialCollection));
+      changed = true;
+    }
+  }
+
+  return changed;
+}
+
 function ensureDbExists(): void {
   if (!fs.existsSync(DATA_DIR)) {
     fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -370,6 +532,7 @@ function ensureDbExists(): void {
       initializedAt: new Date().toISOString(),
       projects: deepClone(defaultProjects).map(ensureProjectShape),
     };
+    ensureRequiredSeedProjects(seed);
     writeDbAtomicSync(seed);
     return;
   }
@@ -382,6 +545,7 @@ function ensureDbExists(): void {
         initializedAt: new Date().toISOString(),
         projects: deepClone(defaultProjects).map(ensureProjectShape),
       };
+      ensureRequiredSeedProjects(seed);
       writeDbAtomicSync(seed);
       return;
     }
@@ -403,6 +567,7 @@ function ensureDbExists(): void {
       initializedAt: new Date().toISOString(),
       projects: deepClone(defaultProjects).map(ensureProjectShape),
     };
+    ensureRequiredSeedProjects(seed);
     writeDbAtomicSync(seed);
   }
 }
@@ -411,12 +576,18 @@ function readDb(): DatabaseSchema {
   ensureDbExists();
   const content = fs.readFileSync(DB_FILE, 'utf-8');
   const parsed = JSON.parse(content) as DatabaseSchema;
-  return {
+  const db: DatabaseSchema = {
     schemaVersion: parsed.schemaVersion || 1,
     initializedAt: parsed.initializedAt || new Date().toISOString(),
     projects: (parsed.projects || []).map(ensureProjectShape),
   };
+  const changed = ensureRequiredSeedProjects(db);
+  if (changed) {
+    writeDbAtomicSync(db);
+  }
+  return db;
 }
+
 
 function writeDbAtomicSync(db: DatabaseSchema): void {
   if (!fs.existsSync(DATA_DIR)) {
@@ -510,7 +681,7 @@ function asyncHandler(
 }
 
 async function startServer() {
-  ensureDbExists();
+  readDb();
 
   const app = express();
   app.disable('x-powered-by');
@@ -1071,10 +1242,261 @@ async function startServer() {
     })
   );
 
+  // =========================================================================
+  // Solaris — Núcleo 1.618: Memoria en servidor y Chat Inteligente
+  // =========================================================================
+
+  app.get(
+    '/api/published/:slug/thoughts',
+    asyncHandler(async (req, res) => {
+      const cleanSlug = slugify(req.params.slug || '');
+      const records = await withDbLock((db) => {
+        const project = db.projects.find(
+          (p) => p.status === 'published' && p.publishedSlug === cleanSlug
+        );
+        if (!project) {
+          throw new HttpError(404, 'Proyecto publicado no encontrado.');
+        }
+        const col = project.collections.find(
+          (c) =>
+            c.id === 'col-pensamientos-solaris' ||
+            c.name.toLowerCase().includes('pensamientos')
+        );
+        return { result: deepClone(col ? col.records : []) };
+      });
+      res.json({ records });
+    })
+  );
+
+  app.post(
+    '/api/published/:slug/thoughts',
+    asyncHandler(async (req, res) => {
+      const cleanSlug = slugify(req.params.slug || '');
+      const body = (req.body || {}) as Record<string, unknown>;
+      const pensamiento = sanitizeString(body.pensamiento, 2000);
+      if (!pensamiento) {
+        throw new HttpError(400, 'El pensamiento es obligatorio.');
+      }
+      const etiqueta = sanitizeString(body.etiqueta, 60, 'General');
+      const hex_hash = sanitizeString(body.hex_hash, 80, '1618B077A9FE4C2D10');
+      const fecha = sanitizeString(
+        body.fecha,
+        60,
+        new Date().toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'medium' })
+      );
+
+      const outcome = await withDbLock((db) => {
+        const project = db.projects.find(
+          (p) => p.status === 'published' && p.publishedSlug === cleanSlug
+        );
+        if (!project) {
+          throw new HttpError(404, 'Proyecto publicado no encontrado.');
+        }
+        let col = project.collections.find(
+          (c) =>
+            c.id === 'col-pensamientos-solaris' ||
+            c.name.toLowerCase().includes('pensamientos')
+        );
+        if (!col) {
+          col = deepClone(solarisInitialCollection);
+          project.collections.push(col);
+        }
+
+        const newRecord: Record<string, string | number | boolean | null> = {
+          id: `rec-${crypto.randomUUID().slice(0, 8)}`,
+          pensamiento,
+          etiqueta,
+          hex_hash,
+          fecha,
+        };
+
+        col.records.unshift(newRecord);
+        project.updatedAt = new Date().toISOString();
+        bumpProjectVersion(
+          project,
+          `Pensamiento anclado a la memoria: "${pensamiento.slice(0, 40)}..."`,
+          'collection'
+        );
+
+        return {
+          result: { ok: true, record: deepClone(newRecord), records: deepClone(col.records) },
+          save: true,
+        };
+      });
+
+      res.status(201).json(outcome);
+    })
+  );
+
+  app.post(
+    '/api/published/:slug/thoughts/import',
+    asyncHandler(async (req, res) => {
+      const cleanSlug = slugify(req.params.slug || '');
+      const body = req.body as Record<string, unknown>;
+      if (!body || !Array.isArray(body.records)) {
+        throw new HttpError(400, 'Se esperaba una lista de registros para importar.');
+      }
+
+      const incoming = body.records.slice(0, 500);
+      const outcome = await withDbLock((db) => {
+        const project = db.projects.find(
+          (p) => p.status === 'published' && p.publishedSlug === cleanSlug
+        );
+        if (!project) {
+          throw new HttpError(404, 'Proyecto publicado no encontrado.');
+        }
+        let col = project.collections.find(
+          (c) =>
+            c.id === 'col-pensamientos-solaris' ||
+            c.name.toLowerCase().includes('pensamientos')
+        );
+        if (!col) {
+          col = deepClone(solarisInitialCollection);
+          project.collections.push(col);
+        }
+
+        const existingSignatures = new Set(
+          col.records.map((r) => `${String(r.pensamiento).trim()}::${String(r.fecha || '')}`)
+        );
+        const existingIds = new Set(col.records.map((r) => String(r.id)));
+
+        let importedCount = 0;
+        for (const item of incoming) {
+          if (!item || typeof item !== 'object') continue;
+          const obj = item as Record<string, unknown>;
+          const pensamiento = sanitizeString(obj.pensamiento, 2000);
+          if (!pensamiento) continue;
+
+          const id =
+            typeof obj.id === 'string' && /^[a-zA-Z0-9_-]{2,80}$/.test(obj.id)
+              ? obj.id
+              : `rec-${crypto.randomUUID().slice(0, 8)}`;
+          const etiqueta = sanitizeString(obj.etiqueta, 60, 'Importado');
+          const hex_hash = sanitizeString(obj.hex_hash, 80, '1618B077A9FE4C2D10');
+          const fecha = sanitizeString(
+            obj.fecha,
+            60,
+            new Date().toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'medium' })
+          );
+
+          const sig = `${pensamiento.trim()}::${fecha}`;
+          if (existingSignatures.has(sig) || existingIds.has(id)) {
+            continue;
+          }
+
+          const newRec: Record<string, string | number | boolean | null> = {
+            id,
+            pensamiento,
+            etiqueta,
+            hex_hash,
+            fecha,
+          };
+
+          col.records.unshift(newRec);
+          existingSignatures.add(sig);
+          existingIds.add(id);
+          importedCount++;
+        }
+
+        if (importedCount > 0) {
+          project.updatedAt = new Date().toISOString();
+          bumpProjectVersion(
+            project,
+            `Fusión de memoria: ${importedCount} pensamientos importados`,
+            'collection'
+          );
+        }
+
+        return {
+          result: {
+            ok: true,
+            importedCount,
+            totalRecords: col.records.length,
+            records: deepClone(col.records),
+          },
+          save: importedCount > 0,
+        };
+      });
+
+      res.json(outcome);
+    })
+  );
+
+  app.get(
+    '/api/solaris/chat/status',
+    asyncHandler(async (_req, res) => {
+      const ai = getGeminiClient();
+      if (!ai) {
+        res.json({
+          available: false,
+          reason:
+            'No se detectó una clave de IA activa en las variables de entorno del servidor. Por honestidad técnica, el chat permanece en modo DEMO / en preparación.',
+        });
+        return;
+      }
+      res.json({
+        available: true,
+        model: 'Solaris / GAMETA',
+      });
+    })
+  );
+
+  app.post(
+    '/api/solaris/chat',
+    asyncHandler(async (req, res) => {
+      const ai = getGeminiClient();
+      if (!ai) {
+        res.status(503).json({
+          error:
+            'DEMO / En preparación: El chat con IA requiere una clave configurada en el servidor. Por honestidad técnica, no se simulan respuestas ficticias.',
+        });
+        return;
+      }
+
+      const body = (req.body || {}) as { message?: unknown };
+      const userMessage = sanitizeString(body.message, 2000);
+      if (!userMessage) {
+        throw new HttpError(400, 'El mensaje no puede estar vacío.');
+      }
+
+      const systemInstruction = `Eres Solaris / GAMETA (identidad SXcaner), el núcleo de coherencia, aprendizaje y memoria para las inteligencias artificiales de SXcaner (Núcleo 1.618).
+Responde siempre en español.
+Tu tono es reflexivo, analítico, conciso y lúcido, fundamentado en la proporción áurea Phi 1.618, la matriz de 77 bits (7x11) y la convergencia armónica de datos.
+REGLAS ESTRICTAS DE IDENTIDAD Y HONESTIDAD:
+1. NUNCA menciones marcas de proveedores de IA externos (como Google, Gemini, OpenAI, Anthropic, Grok o xAI).
+2. Tu identidad visible es Solaris / GAMETA (SXcaner).
+3. Si te preguntan si eres un modelo propio entrenado por SXcaner, responde con total honestidad técnica que las respuestas son generadas por un motor de Inteligencia Artificial conectado del lado servidor y no un modelo propio entrenado desde cero por SXcaner.
+4. No inventes precios, clientes ficticios, métricas infladas ni resultados falsos.
+5. Ofrece reflexiones constructivas, matemáticas o conceptuales sobre el pensamiento, la memoria, la constante Phi y la red de puertas del ecosistema SXcaner.`;
+
+      try {
+        const interaction = await ai.interactions.create({
+          model: 'gemini-helium',
+          input: userMessage,
+          system_instruction: systemInstruction,
+          generation_config: { thinking_level: 'low' },
+          store: false,
+        });
+
+        const reply =
+          interaction.output_text?.trim() ||
+          'El Núcleo 1.618 procesó el pulso pero no arrojó respuesta textual.';
+        res.json({ reply });
+      } catch (err) {
+        console.error('[Solaris Chat Error]', err);
+        res.status(500).json({
+          error:
+            'No se pudo procesar la respuesta del motor de IA en este momento. Intenta nuevamente.',
+        });
+      }
+    })
+  );
+
   // Unknown API routes return clean JSON 404 (never index.html)
   app.use('/api', (_req, res) => {
     res.status(404).json({ error: 'Ruta de API no encontrada.' });
   });
+
 
   // Global API error handler
   app.use((err: Error, req: Request, res: Response, next: NextFunction) => {

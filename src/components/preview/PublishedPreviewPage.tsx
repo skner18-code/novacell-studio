@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { PublishedProjectPayload } from '../../types';
 import { api } from '../../lib/api';
 import { CanvasElementRenderer } from '../editor/CanvasElementRenderer';
+import { SolarisNucleoPage } from '../solaris/SolarisNucleoPage';
 import { ArrowLeft, Check, Copy, Loader2, AlertCircle, Globe } from 'lucide-react';
 
 interface PublishedPreviewPageProps {
@@ -10,6 +11,19 @@ interface PublishedPreviewPageProps {
 }
 
 export const PublishedPreviewPage: React.FC<PublishedPreviewPageProps> = ({
+  slug,
+  onBackToStudio,
+}) => {
+  if (slug === 'solaris-nucleo-1-618') {
+    return <SolarisNucleoPage onBackToStudio={onBackToStudio} />;
+  }
+
+  return (
+    <StandardPublishedPreviewPage slug={slug} onBackToStudio={onBackToStudio} />
+  );
+};
+
+const StandardPublishedPreviewPage: React.FC<PublishedPreviewPageProps> = ({
   slug,
   onBackToStudio,
 }) => {
@@ -59,7 +73,7 @@ export const PublishedPreviewPage: React.FC<PublishedPreviewPageProps> = ({
   };
 
   return (
-    <div className="min-h-screen w-full bg-[#05070f] text-slate-100 flex flex-col">
+    <div className="min-h-screen h-screen overflow-y-auto w-full bg-[#05070f] text-slate-100 flex flex-col">
       {/* Compact Top Preview Bar */}
       <header className="sticky top-0 z-30 border-b border-white/10 bg-[#060914]/95 backdrop-blur-xl px-4 sm:px-6 py-3">
         <div className="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-3">
